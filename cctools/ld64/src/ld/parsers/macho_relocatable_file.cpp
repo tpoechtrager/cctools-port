@@ -4499,6 +4499,21 @@ void CFISection<A>::warnFunc(void* ref, uint64_t funcAddr, const char* msg)
 	Parser<A>* parser = (Parser<A>*)ref;
 	if ( ! parser->warnUnwindConversionProblems() ) 
 		return;
+	// ld64-port start: OSXCross sets OSXCROSS_GCC_LIBSTDCXX when clang links
+	// the libstdc++ of GCC. The prologues of GCC's libstdc++ and runtime
+	// often do not fit compact unwind; those functions keep their DWARF
+	// unwind info, so the warning is noise.
+	if ( getenv("OSXCROSS_GCC_LIBSTDCXX") ) {
+		static const char* const gccArchives[] = { "libstdc++.a(", "libsupc++.a(", "libgcc.a(",
+		                                           "libgcc_eh.a(", "libemutls_w.a(", "libheapt_w.a(" };
+		const char* fileName = strrchr(parser->path(), '/');
+		fileName = fileName ? fileName + 1 : parser->path();
+		for (const char* archive : gccArchives) {
+			if ( strncmp(fileName, archive, strlen(archive)) == 0 )
+				return;
+		}
+	}
+	// ld64-port end
 	if ( funcAddr != CFI_INVALID_ADDRESS ) {
 		// atoms are not constructed yet, so scan symbol table for labels
 		const char* name = parser->scanSymbolTableForAddress(funcAddr);
