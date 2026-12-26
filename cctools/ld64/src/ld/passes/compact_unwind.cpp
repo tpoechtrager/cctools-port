@@ -347,7 +347,10 @@ void UnwindInfoAtom<A>::compressDuplicates(const std::vector<UnwindEntry>& entri
 	uniqueEntries.reserve(entries.size());
 	UnwindEntry last(NULL, 0, 0, NULL, NULL, NULL, 0xFFFFFFFF);
 	for(std::vector<UnwindEntry>::const_iterator it=entries.begin(); it != entries.end(); ++it) {
-		const UnwindEntry& next = *it;
+		UnwindEntry next = *it;
+		// ld64-port: -no_dwarf_unwind has removed the FDE, so there is no unwind info
+		if ( (next.fde == NULL) && encodingMeansUseDwarf(next.encoding) )
+			next = UnwindEntry(next.func, next.funcTentAddress, next.functionOffset, NULL, NULL, NULL, 0);
 		bool newNeedsDwarf = encodingMeansUseDwarf(next.encoding);
 		bool cannotBeMerged = encodingCannotBeMerged(next.encoding);
 		// remove entries which have same encoding and personalityPointer as last one
@@ -869,7 +872,7 @@ static uint64_t calculateEHFrameSize(ld::Internal& state)
 	return size;
 }
 
-static void getAllUnwindInfos(const ld::Internal& state, std::vector<UnwindEntry>& entries)
+static void getAllUnwindInfos(const Options& opts, const ld::Internal& state, std::vector<UnwindEntry>& entries)
 {
 	uint64_t address = 0;
 	for (std::vector<ld::Internal::FinalSection*>::const_iterator sit=state.sections.begin(); sit != state.sections.end(); ++sit) {
@@ -950,6 +953,8 @@ static void getAllUnwindInfos(const ld::Internal& state, std::vector<UnwindEntry
 						}
 					}
 				}
+				if ( opts.removeDwarfUnwindSections() )
+					fde = NULL;
 				for ( ld::Atom::UnwindInfo::iterator uit = atom->beginUnwind(); uit != atom->endUnwind(); ++uit ) {
 					entries.push_back(UnwindEntry(atom, address, uit->startOffset, fde, lsda, personalityPointer, uit->unwindInfo));
 				}
@@ -965,7 +970,7 @@ static void makeFinalLinkedImageCompactUnwindSection(const Options& opts, ld::In
 	// walk every atom and gets its unwind info
 	std::vector<UnwindEntry> entries;
 	entries.reserve(64);
-	getAllUnwindInfos(state, entries);
+	getAllUnwindInfos(opts, state, entries);
 
 	// don't generate an __unwind_info section if there is no code in this linkage unit
 	if ( entries.size() == 0 )
