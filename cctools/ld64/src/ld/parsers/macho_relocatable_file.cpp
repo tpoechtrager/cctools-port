@@ -1990,9 +1990,12 @@ ld::relocatable::File* Parser<A>::parse(const ParserOptions& opts)
 		if ( cuInfoArray[i].lsdaAddress != 0 )
 			++cuLsdaCount;
 	}
-	// Have some compact unwind, so this is a new .o file, therefore anything without
-	// compact unwind must be something not expressable in compact unwind.
-	const bool canEncodeToDwarf = countOfCUs > 0;
+	// ld64-port: Use DWARF mode for FDEs without a matching compact
+	// unwind entry, even in objects with no compact unwind entries.
+	// The converter uses the final DWARF unwind state for the whole
+	// function. GCC can emit CFI that undoes the prologue in the
+	// epilogue, making that state incorrect for the function body.
+	const bool canEncodeToDwarf = true;
 	
 	// if it exists, do special early parsing of __eh_frame section 
 	// stack allocate (if not too large) array of CFI_Atom_Info
