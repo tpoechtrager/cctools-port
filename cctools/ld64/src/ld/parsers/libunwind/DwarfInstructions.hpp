@@ -281,9 +281,12 @@ const char* DwarfInstructions<A,R>::parseCFIs(A& addressSpace, pint_t ehSectionS
 					++entry;
 			}
 			else {
-				if ( neverConvertToCU || ((cuCount != 0) && !forceDwarfConversion) ) {
-					// Have some compact unwind, so this is a new .o file, therefore anything without
-					// compact unwind must be something not expressable in compact unwind.
+				if ( neverConvertToCU || !forceDwarfConversion ) {
+					// ld64-port: Use DWARF mode for FDEs without a matching compact
+					// unwind entry, even in objects with no compact unwind entries.
+					// The converter uses the final DWARF unwind state for the whole
+					// function. GCC can emit CFI that undoes the prologue in the
+					// epilogue, making that state incorrect for the function body.
 					R dummy;
 					entry->u.fdeInfo.compactUnwindInfo = encodeToUseDwarf(dummy);
 				}
