@@ -1411,6 +1411,10 @@ void OutputFile::applyFixUps(ld::Internal& state, uint64_t mhAddress, const ld::
 				break;
 			case ld::Fixup::kindSetTargetSectionOffset:
 				accumulator = sectionOffsetOf(state, fit);
+				// ld64-port: The FDE offset in __unwind_info has only 24 bits. If it
+				// does not fit, store zero. The unwinder then searches __eh_frame.
+				if ( (atom->section().type() == ld::Section::typeUnwindInfo) && ((uint64_t)accumulator > 0x00FFFFFF) )
+					accumulator = 0;
 				break;
 			case ld::Fixup::kindSetTargetTLVTemplateOffset:
 				accumulator = tlvTemplateOffsetOf(state, fit);
