@@ -243,28 +243,13 @@ const char* DwarfInstructions<A,R>::parseCFIs(A& addressSpace, pint_t ehSectionS
 				}
 				p = endOfAug;
 			}
-			// compute compact unwind encoding
-			typename CFI_Parser<A>::FDE_Info fdeInfo;
-			fdeInfo.fdeStart = currentCFI;
-			fdeInfo.fdeLength = nextCFI - currentCFI;
-			fdeInfo.fdeInstructions = p;
-			fdeInfo.pcStart = pcStart;
-			fdeInfo.pcEnd = pcStart +  pcRange;
-			fdeInfo.lsda = entry->u.fdeInfo.lsda.targetAddress;
-			typename CFI_Parser<A>::PrologInfo prolog;
-			R dummy; // for proper selection of architecture specific functions
-			if ( CFI_Parser<A>::parseFDEInstructions(addressSpace, fdeInfo, cieInfo, CFI_INVALID_ADDRESS, &prolog) ) {
-				char warningBuffer[1024];
-				entry->u.fdeInfo.compactUnwindInfo = createCompactEncodingFromProlog(addressSpace, fdeInfo.pcStart, dummy, prolog, warningBuffer);
-				if ( fdeInfo.lsda != CFI_INVALID_ADDRESS ) 
-					entry->u.fdeInfo.compactUnwindInfo |= UNWIND_HAS_LSDA;
-				if ( warningBuffer[0] != '\0' )
-					warn(ref, fdeInfo.pcStart, warningBuffer);
-			}
-			else {
-				warn(ref, CFI_INVALID_ADDRESS, "dwarf unwind instructions could not be parsed");
-				entry->u.fdeInfo.compactUnwindInfo = encodeToUseDwarf(dummy);
-			}
+			// ld64-port: Use DWARF mode for FDEs without a matching compact
+			// unwind entry, even in objects with no compact unwind entries.
+			// The converter uses the final DWARF unwind state for the whole
+			// function. GCC can emit CFI that undoes the prologue in the
+			// epilogue, making that state incorrect for the function body.
+			R dummy;
+			entry->u.fdeInfo.compactUnwindInfo = encodeToUseDwarf(dummy);
 			++entry;
 		}
 		p = nextCFI;
