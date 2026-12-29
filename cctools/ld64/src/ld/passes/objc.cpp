@@ -240,8 +240,9 @@ public:
 	virtual uint64_t						objectAddress() const			{ return 0; }
 	virtual void							setScope(Scope)					{ }
 	virtual void							copyRawContent(uint8_t buffer[]) const;
-	virtual ld::Fixup::iterator				fixupsBegin() const	{ return (ld::Fixup*)&_fixups[0]; }
-	virtual ld::Fixup::iterator				fixupsEnd()	const	{ return (ld::Fixup*)&_fixups[_fixups.size()]; }
+	// ld64-port: Avoid out-of-bounds indexing at the end of the range and on empty vectors.
+	virtual ld::Fixup::iterator				fixupsBegin() const	{ return const_cast<ld::Fixup*>(_fixups.data()); }
+	virtual ld::Fixup::iterator				fixupsEnd()	const	{ return fixupsBegin() + _fixups.size(); }
 		
 
 private:	
@@ -287,8 +288,9 @@ public:
 		bzero(buffer, size());
 		A::P::setP(*((pint_t*)(buffer)), _protocolCount);
 	}
-	virtual ld::Fixup::iterator				fixupsBegin() const	{ return (ld::Fixup*)&_fixups[0]; }
-	virtual ld::Fixup::iterator				fixupsEnd()	const	{ return (ld::Fixup*)&_fixups[_fixups.size()]; }
+	// ld64-port: Avoid out-of-bounds indexing at the end of the range and on empty vectors.
+	virtual ld::Fixup::iterator				fixupsBegin() const	{ return const_cast<ld::Fixup*>(_fixups.data()); }
+	virtual ld::Fixup::iterator				fixupsEnd()	const	{ return fixupsBegin() + _fixups.size(); }
 
 private:
 	typedef typename A::P::uint_t			pint_t;
@@ -327,8 +329,9 @@ public:
 		A::P::E::set32(((uint32_t*)(buffer))[0], 2*sizeof(pint_t)); // sizeof(objc_property)
 		A::P::E::set32(((uint32_t*)(buffer))[1], _propertyCount);
 	}
-	virtual ld::Fixup::iterator				fixupsBegin() const	{ return (ld::Fixup*)&_fixups[0]; }
-	virtual ld::Fixup::iterator				fixupsEnd()	const	{ return (ld::Fixup*)&_fixups[_fixups.size()]; }
+	// ld64-port: Avoid out-of-bounds indexing at the end of the range and on empty vectors.
+	virtual ld::Fixup::iterator				fixupsBegin() const	{ return const_cast<ld::Fixup*>(_fixups.data()); }
+	virtual ld::Fixup::iterator				fixupsEnd()	const	{ return fixupsBegin() + _fixups.size(); }
 
 private:
 	typedef typename A::P::uint_t			pint_t;
@@ -367,8 +370,9 @@ public:
 	virtual bool						canCoalesceWith(const ld::Atom& rhs, const class ld::IndirectBindingTable& ibt) const
 															{ return _atom->canCoalesceWith(rhs,ibt); }
 
-	virtual ld::Fixup::iterator			fixupsBegin() const	{ return (ld::Fixup*)&_fixups[0]; }
-	virtual ld::Fixup::iterator			fixupsEnd()	const	{ return (ld::Fixup*)&_fixups[_fixups.size()]; }
+	// ld64-port: Avoid out-of-bounds indexing at the end of the range and on empty vectors.
+	virtual ld::Fixup::iterator			fixupsBegin() const	{ return const_cast<ld::Fixup*>(_fixups.data()); }
+	virtual ld::Fixup::iterator			fixupsEnd()	const	{ return fixupsBegin() + _fixups.size(); }
 
 protected:
 	void addFixupAtOffset(uint32_t offset, bool isAuthPtr=false);
