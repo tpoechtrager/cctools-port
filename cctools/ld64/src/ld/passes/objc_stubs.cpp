@@ -102,7 +102,8 @@ Pass::Pass(const Options& opts, ld::Internal& state)
             false
     #endif
             ),
-        _smallStubs(opts.objcSmallStubs())
+        // ld64-port: x86_64 has only one stub form, which always needs the objc_msgSend GOT entry.
+        _smallStubs(_cpuType != CPU_TYPE_X86_64 && opts.objcSmallStubs())
 {
 } 
 
